@@ -7,7 +7,10 @@ authors = [
     { name = "jravalani", email = "jayravalani06@gmail.com" }
 ]
 requires-python = ">=3.12"
-dependencies = []
+dependencies = [
+    "pandas>=3.1.2",
+    "requests>=2.34.2",
+]
 
 [project.scripts]
 toronto-cycling-pipeline = "toronto_cycling_pipeline:main"
@@ -15,3 +18,8 @@ toronto-cycling-pipeline = "toronto_cycling_pipeline:main"
 [build-system]
 requires = ["uv_build>=0.13.13,<0.14.0"]
 build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "ipykernel>=7.4.0",
+]
