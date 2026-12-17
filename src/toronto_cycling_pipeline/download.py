@@ -20,21 +20,40 @@ data = reply.json()
 files = data["result"]["resources"]
 print(len(files))
 
-# find the 2026 file and save its url
+# go through every file in the list
 for file in files:
-    if file["name"] == "bikeshare-ridership-2026.zip":
-        url = file["url"]
+    # only keep the ones that are zip files
+    if file["name"].endswith(".zip"):
+        # where this zip file will be saved
+        zip_path = "data/raw/" + file["name"]
 
-# download the file
-download = requests.get(url)
+        # only download it if it is not on disk already
+        if not os.path.exists(zip_path):
+            download = requests.get(file["url"])
+            with open(zip_path, "wb") as output:
+                output.write(download.content)
 
-# save it to disk
-with open("data/raw/bikeshare-ridership-2026.zip", "wb") as output:
-    output.write(download.content)
+        # unzip it into the same folder
+        with zipfile.ZipFile(zip_path) as zip_file:
+            zip_file.extractall("data/raw")
 
-# unzip it into the same folder
-with zipfile.ZipFile("data/raw/bikeshare-ridership-2026.zip") as zip_file:
-    zip_file.extractall("data/raw")
+        # delete the zip file afterwards
+        os.remove(zip_path)
 
-# delete the zip file afterwards
-os.remove("data/raw/bikeshare-ridership-2026.zip")
+        # show which one is done
+        print("done", file["name"])
+
+
+# # download the file
+# download = requests.get(url)
+
+# # save it to disk
+# with open("data/raw/bikeshare-ridership-2026.zip", "wb") as output:
+#     output.write(download.content)
+
+# # unzip it into the same folder
+# with zipfile.ZipFile("data/raw/bikeshare-ridership-2026.zip") as zip_file:
+#     zip_file.extractall("data/raw")
+
+# # delete the zip file afterwards
+# os.remove("data/raw/bikeshare-ridership-2026.zip")
