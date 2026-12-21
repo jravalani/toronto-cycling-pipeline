@@ -15,7 +15,8 @@ CREATE TABLE raw.rides (
     bike_id text,
     user_type text,
     bike_model text,
-    source_year text
+    source_year text,
+    source_file text
 );
 
 -- Step 3: a record of which files load.py has already loaded

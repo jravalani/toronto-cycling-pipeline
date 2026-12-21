@@ -67,6 +67,7 @@ for path in paths:
     try:
         # stamp the year, then load the file
         connection.execute(f"ALTER TABLE raw.rides ALTER COLUMN source_year SET DEFAULT '{year}'")
+        connection.execute(f"ALTER TABLE raw.rides ALTER COLUMN source_file SET DEFAULT '{path}'")
         connection.execute(f"COPY raw.rides ({columns}) FROM '{container_path}' WITH (FORMAT csv, HEADER true, ENCODING '{encoding}')")
 
         # record the file, saved together with its rows
