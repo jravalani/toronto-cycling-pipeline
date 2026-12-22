@@ -19,8 +19,8 @@ SELECT
             THEN start_time::timestamp
         ELSE to_timestamp(start_time, 'MM/DD/YYYY HH24:MI')::timestamp
     END AS start_time,
-    start_station_name,
-    end_station_id::numeric::integer AS end_station_id,
+    NULLIF(trim(start_station_name), 'NULL') AS start_station_name
+    NULLIF(end_station_id, 'NULL')::numeric::integer AS end_station_id,
     CASE
         WHEN source_file LIKE '%2017 Q1%' OR source_file LIKE '%2017 Q2%'
             THEN to_timestamp(end_time, 'DD/MM/YYYY HH24:MI')::timestamp
@@ -30,8 +30,14 @@ SELECT
             THEN end_time::timestamp
         ELSE to_timestamp(end_time, 'MM/DD/YYYY HH24:MI')::timestamp
     END AS end_time,
-    end_station_name,
-    bike_id::integer AS bike_id,
-    user_type,
+    NULLIF(trim(end_station_name), 'NULL') AS end_station_name,
+    NULLIF(bike_id, 'NULL')::integer AS bike_id,
+    CASE
+        WHEN user_type = 'Member' OR user_type = 'Annual Member'
+            THEN 'Annual Member'
+        WHEN user_type = 'Casual' OR user_type = 'Casual Member'
+            THEN 'Casual Member'
+        ELSE user_type
+        END AS user_type,
     bike_model
 FROM raw.rides;
