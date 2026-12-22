@@ -57,14 +57,28 @@ Trip 2302635, in the 2017 Q4 file, has the text `NULLNULL` as its `end_time`
 (plus a duration of 0 and empty end station, bike id and bike model). It was
 the only row where `end_time` started with `NU`, and it made the date
 conversion fail. Decision: keep the row and set `end_time` to NULL, applied
-as a one-row `UPDATE` on `raw.rides` (script: `sql/fixes/fix_bad_end_time.sql`).
+as a one-row `UPDATE` on `raw.rides` (script: `sql/fix_bad_end_time.sql`).
 If `raw.rides` is ever reloaded from the CSVs, run that script again.
+
+## trip_id
+- All values contain only digits, none are missing, and the largest is
+  51,513,587, so `trip_id` fits in an `integer`.
+- 13 ids were not unique: 44,270,729 rows but 44,270,716 distinct ids.
+  All 13 are in the 2021 files (Feb, Mar, Apr, Jun). Each id appears twice
+  in the same file, with the same `start_time`: one complete row, and one copy
+  whose `end_station_id` and `end_station_name` hold the text `NULL`.
+  Decision: delete the 13 incomplete copies from `raw.rides` (script:
+  `sql/remove_duplicate_trip_ids.sql`, result `DELETE 13`). Run it again if
+  `raw.rides` is ever reloaded.
+- Lesson: the `NULL` in those cells is the **word** `NULL`, not a real empty
+  value. `IS NULL` finds nothing there, and a cast to a number would fail.
+  The same may be true in other columns.
 
 ## To check
 - Confirm that 1 July is written `7/1/2017` in the Q3 file.
 - Confirm the year in the Q4 file has 2 digits, as the query results showed.
 - After staging is built: check that no `end_time` is earlier than its
   `start_time`.
-- Check the other staging columns (`trip_id`, `trip_duration`, station ids,
-  `bike_id`) against all years. Their casts were written when only the 2026
-  file was loaded.
+- Check the other staging columns (`trip_duration`, station ids, `bike_id`)
+  against all years, including for the word `NULL` as text. Their casts were
+  written when only the 2026 file was loaded.
