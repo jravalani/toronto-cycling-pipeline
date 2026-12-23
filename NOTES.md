@@ -121,11 +121,24 @@ If `raw.rides` is ever reloaded from the CSVs, run that script again.
   table. Removing extra spaces did not make any of them match.
   Decision: skip them all. Their station id stays empty.
 
+## Station names in staging.rides
+- After the fill-in, 161,486 rides have no start id (1,026,900 minus 865,414),
+  as expected.
+- 11,947 rides have an end id that has no row in `staging.stations`.
+  Decision: leave them as they are. Their end names come from the source and
+  may be wrong. A ride returning to the same station is normal, so an end name
+  equal to the start name is not wrong by itself. The wrong copies had the same
+  name but a different id.
+- `sql/05_set_station_names_from_ids.sql` gives every ride the name that
+  `staging.stations` has for its id: 4,251,295 start names and 10,502,682 end
+  names changed (`UPDATE 4251295`, `UPDATE 10502682`). Run it after `04`. It
+  is lost if `staging.rides` is rebuilt, so run `03`, `04` and `05` again.
+- Check after the update: no start id has more than one name, and no end id
+  that is in `staging.stations` has more than one name. Both returned no rows.
+
 ## To check
 - Confirm that 1 July is written `7/1/2017` in the Q3 file.
 - Confirm the year in the Q4 file has 2 digits, as the query results showed.
-- After the fill-in, rides with no start id should be 161,486 (1,026,900 minus
-  865,414): check the count. Also check the end ids that have no row in
-  `staging.stations`.
+- Names with more than one id: not checked.
 - The `user_type` label pairs were chosen from the names; the year breakdown
   was not run.
