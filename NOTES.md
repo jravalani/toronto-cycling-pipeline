@@ -74,11 +74,58 @@ If `raw.rides` is ever reloaded from the CSVs, run that script again.
   value. `IS NULL` finds nothing there, and a cast to a number would fail.
   The same may be true in other columns.
 
+## Staging validation (2026-12-22)
+- `staging.rides` has 44,270,716 rows, the same as raw. Every `trip_id` is
+  unique and `user_type` has two values. Earliest ride is 2017-01-01 and the
+  latest is 2026-09-30 (the 2026 file ends in September).
+- 416 rides have an `end_time` earlier than their `start_time`. All of them
+  are on the first Sunday of November between 01:00 and 02:00, when the
+  clocks go back and the local time repeats (5 Nov 2017, 4 Nov 2018,
+  3 Nov 2019, 1 Nov 2020, and so on). The durations match the clock change.
+  The times are local clock times with no time zone, and this fits Toronto.
+  Decision: keep them as they are, and use `trip_duration_seconds` for ride
+  length, never `end_time - start_time`.
+
+## Station ids and names
+- On the start side, each id has at most 6 different names, and they are
+  variants of one station.
+- **The end station name in the source files is unreliable.** The end name is
+  often a copy of the start name, even when the end id is different:
+  2025: 7,093,016 of 7,812,520 rows (about 91%); 2024: 187,477 rows;
+  2026: 226,214 rows. Example from the March 2025 file: start id 7850 and name
+  `Maud St / Adelaide St W - SMART`, end id 7035 with the same name, while id
+  7035 on the start side is `Queen St W / Ossington Ave`. This is in the
+  source CSVs, not in the loading. It is why id 7000 had 629 names when the
+  start and end columns were combined.
+- Decision: `staging.stations` has one row per station id, with the most
+  common **start** name for that id (1,195 stations;
+  `sql/03_create_stations.sql`). End names should come from the end id through
+  this table.
+- Not resolved: an id with two real stations, or one station with two ids.
+  Checked on the start side only.
+
+## Rides with no station id
+- 1,026,900 rides have no `start_station_id`: 1,026,893 in 2017 (the older
+  layout has no ids) and 7 in 2025. They have 272 different names. One of
+  them is an empty name (7 rides with neither id nor name).
+- 230 of those names match a name in `staging.stations` exactly. Their ids can
+  be filled in from the name. Done in `sql/04_fill_start_station_ids.sql`:
+  `UPDATE 865414`. Rebuilding `staging.rides` loses these ids, so run that
+  script again after `02` and `03`.
+- About 161,000 rides (0.36% of all rides) have names with no exact match.
+  Checked by hand, the biggest ones: a few are spelling variants
+  (`Beverly  St / Dundas St W` -> 7027, `Fort York  Blvd / Capreol Crt` -> 7000,
+  `Lake Shore Blvd W / Ontario Dr(Ontario Place)` -> probably 7242). Others are
+  ambiguous (`Simcoe St / Wellington St W` has 4 candidates, `Bay St / Bloor St W`
+  has an East and a West side, `University Ave / King St W` has 2) or not in the
+  table. Removing extra spaces did not make any of them match.
+  Decision: skip them all. Their station id stays empty.
+
 ## To check
 - Confirm that 1 July is written `7/1/2017` in the Q3 file.
 - Confirm the year in the Q4 file has 2 digits, as the query results showed.
-- After staging is built: check that no `end_time` is earlier than its
-  `start_time`.
-- Check the other staging columns (`trip_duration`, station ids, `bike_id`)
-  against all years, including for the word `NULL` as text. Their casts were
-  written when only the 2026 file was loaded.
+- After the fill-in, rides with no start id should be 161,486 (1,026,900 minus
+  865,414): check the count. Also check the end ids that have no row in
+  `staging.stations`.
+- The `user_type` label pairs were chosen from the names; the year breakdown
+  was not run.

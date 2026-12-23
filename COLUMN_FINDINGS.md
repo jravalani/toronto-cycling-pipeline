@@ -21,7 +21,7 @@ Date formats are written up in `NOTES.md`. The checks themselves are in
 | `bike_id` | the word `NULL` | `NULLIF(...,'NULL')::integer` |
 | `user_type` | four labels for two kinds of rider | `CASE` to two labels: `Annual Member`, `Casual Member` |
 | `bike_model` | half the rows empty | unchanged |
-| `start_station_name`, `end_station_name` | the word `NULL`; stray spaces (2017, 2025) | `NULLIF(trim(name), 'NULL')` |
+| `start_station_name`, `end_station_name` | the word `NULL`; stray spaces (2017, 2025); **end name is often a copy of the start name in the source** | `NULLIF(trim(name), 'NULL')`; names for rides come from `staging.stations` by id |
 
 ## trip_id
 - Only digits, none missing, largest 51,513,587 (fits `integer`).
@@ -129,24 +129,37 @@ Date formats are written up in `NOTES.md`. The checks themselves are in
 - No blank names or names made of spaces only, in any year.
 - The station ids run from 7000 to 8273 (at most 1,274 stations), so 1,503
   names is too many. Some names are the same station under another label.
-- Open cases to check, each in two directions:
-  - one id with several names (rename, typo, or two stations sharing an id);
-  - one name with several ids (same place re-registered, or two stations with
-    one name).
-  2017 has no ids, so it can't be tested this way.
+- Start side: each id has at most 6 names, all variants of one station.
+- **End side: the name is unreliable.** In the source CSVs the end station
+  name is often a copy of the start station name even though the end id is
+  different: 7,093,016 of 7,812,520 rows in 2025 (about 91%), 187,477 in 2024
+  and 226,214 in 2026. It is in the source files, not in the loading. That is
+  why one id (7000) showed 629 names when the start and end columns were
+  combined.
+- Still open, in the other direction: one name with several ids. Not checked.
 - Staging: `NULLIF(trim(name), 'NULL')` on both name columns, with the same
   rule for each. `trim()` runs first, so a `NULL` word with spaces around it
   would still be caught.
-- Cleaning the rest (which ids and names are the same station) is its own job,
-  for a later station table that both the start and the end columns refer to.
+- `staging.stations` (1,195 stations, `sql/03_create_stations.sql`) has one row
+  per start station id, with its most common start name. Both the start and
+  the end ids of a ride point to it. End names should be looked up from the end
+  id, not taken from the source.
+- 1,026,900 rides have no start id (almost all 2017). Of their 272 names, 230
+  match `staging.stations` exactly. The other names cover about 161,000 rides.
+  Decision: those rides keep an empty station id.
+- The 230 matching names were filled in by `sql/04_fill_start_station_ids.sql`
+  (`UPDATE 865414`).
 
 ## Still open
-- `end_time` not earlier than `start_time`: not run yet.
+- `end_time` earlier than `start_time`: 416 rides, all in the hour when the
+  clocks go back in November. Kept as they are. Use `trip_duration_seconds`
+  for ride length.
 - Missing `bike_id` and empty `bike_model` by year: not run.
 - Year breakdown of `user_type` labels: not run.
 - Whether times are Toronto local time: not confirmed.
-- Station ids and names are not a clean key in either direction. Not yet
-  checked: ids with more than one name, and names with more than one id
-  (for the later station table).
-- After the staging build: row count against raw (44,270,716), the
-  `user_type` values (expect two), and trip_id unique.
+- Names with more than one id: not checked. Ids with more than one real
+  station: only the start side was looked at.
+- Rides with no start id should now be 161,486: check the count. Also check
+  the end ids that have no row in `staging.stations`.
+- Staging build checks are done: row count 44,270,716 (same as raw),
+  `user_type` has two values, `trip_id` is unique.
