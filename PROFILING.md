@@ -37,6 +37,7 @@ Run these on a column before casting it or trusting it. Examples use
 | A column that copies another column | a copy gives wrong values that look right | compare the two columns on rows where they should differ | the end station name was often a copy of the start name |
 | Look at the source file before blaming the loader | decides which step needs fixing | read the raw CSV directly (`head`, `grep`, or a small script) | the copied end names are already in the CSVs |
 | Combine two sources of the same kind carefully | two columns can have different quality | `UNION ALL` the two lists and group | the end side polluted the id 7000 names |
+| Check after a bulk update that the rule holds | an update can miss rows | rerun the "id with more than one name" query, restricted to ids that are in the lookup table. It should return no rows | after `05`, no id in `staging.stations` has more than one name |
 
 ## Matching names to ids
 | Check | Why | Pattern | Caught here |

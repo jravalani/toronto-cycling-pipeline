@@ -18,6 +18,7 @@ The data covers January 2017 to September 2026: 74 files, 44,270,716 rides.
   - the text `NULL` is turned into a real empty value, and `user_type` is reduced from four labels to two
 - **Stations:** `staging.stations` (`sql/03_create_stations.sql`), one row per station id, 1,195 stations, built from the start columns only
 - **Missing start station ids:** the 2017 files have no ids, so `sql/04_fill_start_station_ids.sql` fills them from the station name where it matches exactly (865,414 rides)
+- **Station names:** `sql/05_set_station_names_from_ids.sql` gives every ride the name that `staging.stations` has for its id (4,251,295 start names and 10,502,682 end names changed), so each id has one name
 
 ## What I found in the data
 
@@ -44,11 +45,12 @@ Details are in `NOTES.md` (date formats and station findings), `COLUMN_FINDINGS.
 12. Build staging: run `sql/02_create_staging.sql` (about a minute).
 13. Build the station table: run `sql/03_create_stations.sql`.
 14. Fill in the missing start station ids: run `sql/04_fill_start_station_ids.sql` (it should say `UPDATE 865414`).
+15. Set the station names from the ids: run `sql/05_set_station_names_from_ids.sql` (two statements, `UPDATE 4251295` and `UPDATE 10502682`).
 
 ## Known limitations
 
 - About 161,000 rides (0.36%) have a start station name that doesn't match any station in the table, and no station id. They stay without an id.
-- The end station name in `staging.rides` comes straight from the source and is unreliable. Use the end station id and look the name up in `staging.stations`.
+- The end station names of 11,947 rides come straight from the source and may be wrong: their end id has no row in `staging.stations`, so `05` could not replace the name. For all other rides the name comes from the station table.
 - A few rides have extreme durations (0 seconds, and one of about 143 days). They are kept as they are.
 - There is no data after 30 September 2026.
 

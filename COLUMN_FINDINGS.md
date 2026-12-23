@@ -148,7 +148,14 @@ Date formats are written up in `NOTES.md`. The checks themselves are in
   match `staging.stations` exactly. The other names cover about 161,000 rides.
   Decision: those rides keep an empty station id.
 - The 230 matching names were filled in by `sql/04_fill_start_station_ids.sql`
-  (`UPDATE 865414`).
+  (`UPDATE 865414`). The count of rides still without a start id is 161,486,
+  as expected.
+- `sql/05_set_station_names_from_ids.sql` replaced the start and end names of
+  every ride by the station table's name for its id (4,251,295 start names and
+  10,502,682 end names). Afterwards no id that is in the station table has
+  more than one name, on either side.
+- 11,947 rides have an end id with no row in `staging.stations`. Their end
+  names are left as they are.
 
 ## Still open
 - `end_time` earlier than `start_time`: 416 rides, all in the hour when the
@@ -159,7 +166,7 @@ Date formats are written up in `NOTES.md`. The checks themselves are in
 - Whether times are Toronto local time: not confirmed.
 - Names with more than one id: not checked. Ids with more than one real
   station: only the start side was looked at.
-- Rides with no start id should now be 161,486: check the count. Also check
-  the end ids that have no row in `staging.stations`.
+- The end ids that have no row in `staging.stations` (11,947 rides) were
+  left as they are.
 - Staging build checks are done: row count 44,270,716 (same as raw),
   `user_type` has two values, `trip_id` is unique.
