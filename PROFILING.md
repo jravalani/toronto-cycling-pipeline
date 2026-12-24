@@ -37,6 +37,9 @@ Run these on a column before casting it or trusting it. Examples use
 | A column that copies another column | a copy gives wrong values that look right | compare the two columns on rows where they should differ | the end station name was often a copy of the start name |
 | Look at the source file before blaming the loader | decides which step needs fixing | read the raw CSV directly (`head`, `grep`, or a small script) | the copied end names are already in the CSVs |
 | Combine two sources of the same kind carefully | two columns can have different quality | `UNION ALL` the two lists and group | the end side polluted the id 7000 names |
+| An id that changes meaning over time | an id is not always a stable key | group the id by year and name, and look for a change | 7322 was `King St W / Brant St` until 2023 and `East Liberty St / Western Battery Rd` from 2024 |
+| Write the assumption as a test | a test finds what you never thought to check | dbt `unique` on a column you assumed was unique | `unique` on `station_name` found two names with two ids |
+| Compare with an official source | settles disputes the data can't | read the source's own list (here the Bike Share station feed) | the feed named 7685 and 7322 |
 | Check after a bulk update that the rule holds | an update can miss rows | rerun the "id with more than one name" query, restricted to ids that are in the lookup table. It should return no rows | after `05`, no id in `staging.stations` has more than one name |
 
 ## Matching names to ids
@@ -66,3 +69,6 @@ Run these on a column before casting it or trusting it. Examples use
 - `ROW_NUMBER() OVER (PARTITION BY id ORDER BY count DESC)` numbers rows within each id, so `rn = 1` is the top row per group. Put it in a subquery, because `WHERE` can't filter on it directly.
 - `UNION ALL` stacks two result sets and keeps duplicates, which you need for counting. `UNION` removes duplicates.
 - `NULL <> ''` is neither true nor false, so rows with a real `NULL` never appear in `WHERE col <> ''`.
+- `COALESCE(a, b)` returns `a` if it isn't empty, otherwise `b`. It only checks for empty, nothing else.
+- A `JOIN` runs first and builds one wide table, then `SELECT` goes through it row by row. A `LEFT JOIN` keeps rows that have no match, with empty values in the joined columns.
+- In dbt, a small CSV in `seeds/` loads as a table, so a decision (like a merge or a name correction) is stored as visible data. `ref()` points to another model or a seed.
