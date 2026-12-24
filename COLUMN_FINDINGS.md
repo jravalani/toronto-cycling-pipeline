@@ -157,6 +157,15 @@ Date formats are written up in `NOTES.md`. The checks themselves are in
 - 11,947 rides have an end id with no row in `staging.stations`. Their end
   names are left as they are.
 
+- Station ids can change meaning over time. A dbt test found two names with
+  two ids each (`King St W / Brant St`: 7322 and 7685; `York St / Lake Shore
+  Blvd W`: 7398 and 7470). Decisions, from the current official feed and a map
+  check: 7470 is merged into 7398; 7322 is named
+  `East Liberty St / Western Battery Rd` and 7685 `King St W / Brant St`
+  (limitation: about 83,800 rides at 7322 from 2018-2023 were recorded as
+  `King St W / Brant St`). Details are in `NOTES.md`. In dbt this is done
+  with two seeds. `dim_stations` has 1,194 stations and its tests pass.
+
 ## Still open
 - `end_time` earlier than `start_time`: 416 rides, all in the hour when the
   clocks go back in November. Kept as they are. Use `trip_duration_seconds`
@@ -164,8 +173,9 @@ Date formats are written up in `NOTES.md`. The checks themselves are in
 - Missing `bike_id` and empty `bike_model` by year: not run.
 - Year breakdown of `user_type` labels: not run.
 - Whether times are Toronto local time: not confirmed.
-- Names with more than one id: not checked. Ids with more than one real
-  station: only the start side was looked at.
+- Names with more than one id: found two with the dbt test and handled them
+  (see above). Comparing all station names against the current feed was not
+  done.
 - The end ids that have no row in `staging.stations` (11,947 rides) were
   left as they are.
 - Staging build checks are done: row count 44,270,716 (same as raw),
