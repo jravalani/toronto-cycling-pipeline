@@ -1,0 +1,13 @@
+version: 2
+
+models:
+  - name: dim_stations
+    columns:
+      - name: station_id
+        data_tests:
+          - unique
+          - not_null
+      - name: station_name
+        data_tests:
+          - unique
+          - not_null
