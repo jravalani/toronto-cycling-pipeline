@@ -136,9 +136,50 @@ If `raw.rides` is ever reloaded from the CSVs, run that script again.
 - Check after the update: no start id has more than one name, and no end id
   that is in `staging.stations` has more than one name. Both returned no rows.
 
+## Station ids that change meaning (found with a dbt test)
+- The dbt test "station name is unique" on `dim_stations` failed for two names,
+  each with two ids: `King St W / Brant St` (7322 and 7685) and
+  `York St / Lake Shore Blvd W` (7398 and 7470).
+- The official Bike Share feed (`station_information`, GBFS format, checked
+  on 24 Dec 2026) lists 1,089 current stations. Its ids are numeric, run from
+  7000 to 8311 and match the ids in the ride files (for example 7000 is
+  `Fort York  Blvd / Capreol Ct`). It has a name, location and capacity for
+  each station. It only shows the stations that exist now, not past ones. The
+  Open Data Toronto page says historical station locations are not published
+  (a public request is in the backlog).
+- **7398 and 7470.** In the ride data, 7398 was `York St / Harbour St` in
+  2019-2021, `York St / Lakeshore St W - South` in 2021-2023, and
+  `York St / Lake Shore Blvd W` from 2024. Id 7470 was
+  `York St / Lake Shore Blvd W` in 2019-2021 and is not used after that. It is
+  not in the feed. Both ids were in use at the same time in 2019-2021.
+  By a map check, `Harbour St` and `Lake Shore Blvd W` are different
+  intersections about 50 m apart, and `Lakeshore St W` is the same
+  intersection as `Lake Shore Blvd W`.
+  Decision: 7470 is merged into 7398 (treated as the same station), because
+  they are about 50 m apart. This is a judgement, not something the data proves.
+- **7322 and 7685.** Id 7322 is `King St W / Brant St` from 2018 to 2023
+  (about 83,800 rides) and `East Liberty St / Western Battery Rd` from 2024
+  (about 61,200 rides). Id 7685 has no name in 2021-2023 (about 22,500 rides)
+  and is `King St W / Brant St` from 2024. The feed says 7322 is
+  `East Liberty St / Western Battery Rd` and 7685 is `King St W / Brant St`.
+  It looks like the id 7322 was given to a different station in 2024 (my
+  reading of the pattern; the data does not say so).
+  Decision: use the names from the current feed. 7322 is
+  `East Liberty St / Western Battery Rd` and 7685 is `King St W / Brant St`.
+  Limitation: the 2018-2023 rides recorded at 7322 as `King St W / Brant St`
+  now carry the East Liberty name.
+- Where it lives in dbt: two seeds, `station_id_merges` (7470 -> 7398) and
+  `station_name_overrides` (the two names), used by the models
+  `int_rides_ids_fixed` and `dim_stations`. After this, `dim_stations` has
+  1,194 stations and all four of its tests pass.
+- Lesson: an id is not always a stable key. It can change meaning over time, and
+  a name can be shared by two ids.
+
 ## To check
 - Confirm that 1 July is written `7/1/2017` in the Q3 file.
 - Confirm the year in the Q4 file has 2 digits, as the query results showed.
-- Names with more than one id: not checked.
+- Names with more than one id: the dbt test found two (see above). Other
+  ids with more than one real station: only checked through that test.
+- Compare all station names against the current feed (not done).
 - The `user_type` label pairs were chosen from the names; the year breakdown
   was not run.
