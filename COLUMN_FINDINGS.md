@@ -90,9 +90,16 @@ Date formats are written up in `NOTES.md`. The checks themselves are in
 ## user_type
 - Four values: `Member` 16,870,455, `Casual Member` 11,632,487,
   `Annual Member` 9,550,072, `Casual` 6,217,702. None missing, no `NULL` word.
-- They look like two kinds of rider under two names each. Not checked: which
-  years use which label (the grouping by year was not run), so that the
-  pairs mean the same thing is based on the names only.
+- They are two kinds of rider under two names each. Checked by year (raw
+  table): 2017 uses `Casual` and `Member`; 2018 to 2023 use `Annual Member` and
+  `Casual Member`; 2024 to 2026 use `Casual` and `Member`. Each year uses one
+  pair and the pairs never overlap in a year, so merging them is supported by
+  the data.
+- The annual share by year (from the `user_type_share_per_year` mart) is 78.0%
+  (2017), 81.8%, 76.2%, 64.3%, 59.9% (2021), **37.7% (2022), 6.4% (2023)**, then
+  77.2% (2024), 72.6% and 68.3% (2026). The values for 2022 and 2023 come from
+  the source labels and look inconsistent with the other years. I could not
+  verify them, and treat those two years as unreliable.
 - Decision: staging maps them to two values: `Member` and `Annual Member`
   become `Annual Member`; `Casual` and `Casual Member` become `Casual Member`.
   `ELSE user_type` keeps an unexpected label visible instead of turning it into
@@ -171,7 +178,6 @@ Date formats are written up in `NOTES.md`. The checks themselves are in
   clocks go back in November. Kept as they are. Use `trip_duration_seconds`
   for ride length.
 - Missing `bike_id` and empty `bike_model` by year: not run.
-- Year breakdown of `user_type` labels: not run.
 - Whether times are Toronto local time: not confirmed.
 - Names with more than one id: found two with the dbt test and handled them
   (see above). Comparing all station names against the current feed was not
