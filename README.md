@@ -25,6 +25,10 @@ The data covers January 2017 to September 2026: 74 files, 44,270,716 rides.
   - `dim_stations` replaces `03`, with the station names from the seed `station_name_overrides`: 1,194 stations, with four tests (unique and not empty, for the id and for the name)
   - `rides_clean` replaces `04` and `05`: it fills in the missing start ids from the names and sets every ride's station names from its ids (checked: 44,270,716 rows, 161,486 rides without a start id, and no id with more than one name)
 - **Marts:** nine tables that answer questions, built from `rides_clean` (see below)
+- **Tests:** 31 dbt tests, all passing (`dbt test`):
+  - `rides_clean`: `trip_id` is unique and not empty, `user_type` has only the two labels, and every start station id exists in `dim_stations` (except five ids that only appear in rides without a station name, listed in the test file with the reason)
+  - `dim_stations`: the id and the name are unique and not empty
+  - the marts: the key columns are not empty, the month and year columns are unique where there is one row per month or year, and the route type has only its two values
 
 ## The marts
 
@@ -98,6 +102,5 @@ The dbt `dim_stations` also applies the station decisions (7470 merged into 7398
 
 ## What's next
 
-- More dbt tests on the models and marts
 - Orchestration with Airflow: download, load, fixes, then `dbt seed`, `dbt run` and `dbt test` in order
 - Compare all station names against the current official feed
