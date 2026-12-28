@@ -11,3 +11,93 @@ models:
         data_tests:
           - unique
           - not_null
+
+  - name: rides_per_month
+    columns:
+      - name: month
+        data_tests:
+          - unique
+          - not_null
+      - name: rides
+        data_tests:
+          - not_null
+
+  - name: monthly_growth
+    columns:
+      - name: month
+        data_tests:
+          - unique
+          - not_null
+      - name: rides
+        data_tests:
+          - not_null
+
+  - name: running_total_per_year
+    columns:
+      - name: year
+        data_tests:
+          - not_null
+      - name: month
+        data_tests:
+          - not_null
+      - name: rides_so_far
+        data_tests:
+          - not_null
+
+  - name: busiest_station_per_year
+    columns:
+      - name: year
+        data_tests:
+          - unique
+          - not_null
+      - name: start_station_name
+        data_tests:
+          - not_null
+
+  - name: top_stations_per_year
+    columns:
+      - name: year
+        data_tests:
+          - not_null
+      - name: rank
+        data_tests:
+          - not_null
+
+  - name: user_type_share_per_year
+    columns:
+      - name: year
+        data_tests:
+          - unique
+          - not_null
+      - name: annual_pct
+        data_tests:
+          - not_null
+      - name: casual_pct
+        data_tests:
+          - not_null
+
+  - name: stations_gone_quiet
+    columns:
+      - name: station_id
+        data_tests:
+          - not_null
+      - name: quiet_year
+        data_tests:
+          - not_null
+
+  - name: top_routes_overall
+    columns:
+      - name: rides
+        data_tests:
+          - not_null
+
+  - name: top_routes_by_type
+    columns:
+      - name: route_type
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['round trip', 'between stations']
+      - name: rank
+        data_tests:
+          - not_null
