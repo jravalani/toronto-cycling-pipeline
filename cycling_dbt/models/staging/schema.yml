@@ -1,0 +1,24 @@
+version: 2
+
+models:
+  - name: rides_clean
+    columns:
+      - name: trip_id
+        data_tests:
+          - unique
+          - not_null
+      - name: user_type
+        data_tests:
+          - accepted_values:
+              arguments: 
+                values: ['Annual Member', 'Casual Member']
+      - name: start_station_id
+        data_tests:
+          - relationships:
+              arguments: 
+                to: ref('dim_stations')
+                field: station_id
+              config: 
+                # these stations only appear in the rides without a station name,
+                # so they cannot be in dim_stations 
+                where: "start_station_id NOT IN (7683, 7697, 7714, 7722, 7690)"
