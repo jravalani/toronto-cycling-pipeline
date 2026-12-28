@@ -141,7 +141,9 @@ If `raw.rides` is ever reloaded from the CSVs, run that script again.
   each with two ids: `King St W / Brant St` (7322 and 7685) and
   `York St / Lake Shore Blvd W` (7398 and 7470).
 - The official Bike Share feed (`station_information`, GBFS format, checked
-  on 24 Dec 2026) lists 1,089 current stations. Its ids are numeric, run from
+  on 24 Dec 2026) returned 1,089 entries. The dataset page says 625 stations,
+  and documentation I read says about 650 active ones, so not every entry is an
+  active station (I don't know what the others are). Its ids are numeric, run from
   7000 to 8311 and match the ids in the ride files (for example 7000 is
   `Fort York  Blvd / Capreol Ct`). It has a name, location and capacity for
   each station. It only shows the stations that exist now, not past ones. The
@@ -181,5 +183,6 @@ If `raw.rides` is ever reloaded from the CSVs, run that script again.
 - Names with more than one id: the dbt test found two (see above). Other
   ids with more than one real station: only checked through that test.
 - Compare all station names against the current feed (not done).
-- The `user_type` label pairs were chosen from the names; the year breakdown
-  was not run.
+- The `user_type` label pairs are supported by the year breakdown (each year
+  uses one pair), but the annual share looks inconsistent in 2022 (37.7%) and
+  2023 (6.4%). The cause is not known.
