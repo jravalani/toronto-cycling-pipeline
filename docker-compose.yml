@@ -17,5 +17,12 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
+    networks:
+      - default
+      - cycling-net
 volumes:
   pgdata:
+
+networks:
+  cycling-net:
+    external: true
